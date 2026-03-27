@@ -1,0 +1,71 @@
+# Study Organizer Program
+
+import tkinter as tk
+from tkinter import messagebox
+import sqlite3
+from datetime import datetime, timedelta
+
+# Database setup
+conn = sqlite3.connect('study_organizer.db')
+c = conn.cursor()
+c.execute('''CREATE TABLE IF NOT EXISTS tasks
+             (id INTEGER PRIMARY KEY, subject TEXT, assignment TEXT, deadline DATE)''')
+conn.commit()
+
+# Functions
+def add_task():
+    subject = subject_entry.get()
+    assignment = assignment_entry.get()
+    deadline = deadline_entry.get()
+    if subject and assignment and deadline:
+        c.execute("INSERT INTO tasks (subject, assignment, deadline) VALUES (?, ?, ?)",
+                  (subject, assignment, deadline))
+        conn.commit()
+        messagebox.showinfo("Success", "Task added successfully!")
+        subject_entry.delete(0, tk.END)
+        assignment_entry.delete(0, tk.END)
+        deadline_entry.delete(0, tk.END)
+    else:
+        messagebox.showwarning("Input Error", "Please fill in all fields.")
+
+def show_schedule():
+    c.execute("SELECT * FROM tasks")
+    tasks = c.fetchall()
+    schedule_text.delete(1.0, tk.END)
+    for task in tasks:
+        schedule_text.insert(tk.END, f"Subject: {task[1]}, Assignment: {task[2]}, Deadline: {task[3]}\n")
+
+def set_reminders():
+    c.execute("SELECT * FROM tasks")
+    tasks = c.fetchall()
+    for task in tasks:
+        deadline = datetime.strptime(task[3], '%Y-%m-%d')
+        if deadline <= datetime.now() + timedelta(days=1):
+            messagebox.showwarning("Reminder", f"Upcoming task: {task[2]} for {task[1]} due on {task[3]}")
+
+# GUI setup
+root = tk.Tk()
+root.title("Study Organizer")
+
+tk.Label(root, text="Subject").grid(row=0, column=0)
+subject_entry = tk.Entry(root)
+subject_entry.grid(row=0, column=1)
+
+tk.Label(root, text="Assignment").grid(row=1, column=0)
+assignment_entry = tk.Entry(root)
+assignment_entry.grid(row=1, column=1)
+
+tk.Label(root, text="Deadline (YYYY-MM-DD)").grid(row=2, column=0)
+deadline_entry = tk.Entry(root)
+deadline_entry.grid(row=2, column=1)
+
+tk.Button(root, text="Add Task", command=add_task).grid(row=3, column=0, columnspan=2)
+tk.Button(root, text="Show Schedule", command=show_schedule).grid(row=4, column=0, columnspan=2)
+tk.Button(root, text="Set Reminders", command=set_reminders).grid(row=5, column=0, columnspan=2)
+
+schedule_text = tk.Text(root, height=10, width=50)
+schedule_text.grid(row=6, column=0, columnspan=2)
+
+root.mainloop()
+
+conn.close()
